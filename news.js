@@ -252,8 +252,14 @@ async function cseSearch(query, domain, limit) {
   const cx = process.env.GOOGLE_CSE_CX;
   if (!key || !cx) return null;
   try {
-    const url = `https://www.googleapis.com/customsearch/v1?key=${key}&cx=${cx}&num=10&q=${encodeURIComponent(query)}`;
-    const resp = await fetch(url);
+    const rawBase = (process.env.GOOGLE_CSE_BASE_URL || "https://www.googleapis.com/customsearch/v1").trim();
+    const endpoint = new URL(rawBase || "https://www.googleapis.com/customsearch/v1");
+    if (endpoint.protocol !== "https:") return null;
+    endpoint.searchParams.set("key", key);
+    endpoint.searchParams.set("cx", cx);
+    endpoint.searchParams.set("num", "10");
+    endpoint.searchParams.set("q", query);
+    const resp = await fetch(endpoint.toString(), { redirect: "error" });
     const data = await resp.json();
     const items = data.items || [];
     const links = items
